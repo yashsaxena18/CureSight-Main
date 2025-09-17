@@ -32,12 +32,8 @@ export default function ReportAnalyzer() {
   const [showResults, setShowResults] = useState(false);
   const [analysisResults, setAnalysisResults] = useState<any>(null);
   
-  // Gemini API Configuration - Reading from environment variables
-  const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-  const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${GEMINI_API_KEY}`;
-  
-  // Check if API key is available
-  const isApiKeyPresent = Boolean(GEMINI_API_KEY);
+  // Backend proxy status (Groq runs on server). We assume backend handles the key.
+  const isApiKeyPresent = true;
 
   const reportTypes = [
     { id: 'blood', name: 'Blood Test Report', icon: Heart, color: 'text-red-500' },
@@ -104,140 +100,20 @@ export default function ReportAnalyzer() {
     setAnalysisProgress(0);
 
     try {
-      // Check if API key exists
-      if (!isApiKeyPresent) {
-        throw new Error('Gemini API key not found. Please check your .env file and make sure VITE_GEMINI_API_KEY is set.');
-      }
-
       // Progress simulation for UX
-      setAnalysisProgress(10);
+      setAnalysisProgress(15);
 
-      // Read file contents
-      const fileContents = await Promise.all(
-        uploadedFiles.map(async (file) => {
-          try {
-            const content = await readFileContent(file);
-            return `File: ${file.name}\nContent: ${content}`;
-          } catch (error) {
-            return `File: ${file.name} - Could not read content`;
-          }
-        })
-      );
+      // Send files to backend for OCR + Groq analysis
+      const form = new FormData();
+      uploadedFiles.forEach((file) => form.append('files', file));
 
-      setAnalysisProgress(30);
+      setAnalysisProgress(40);
 
-      // Prepare the analysis prompt for Gemini
-      const prompt = `You are a professional medical AI assistant specialized in analyzing health reports and medical documents. 
-
-Your task is to:
-1. Analyze the provided medical reports and data
-2. Identify key health parameters and their values
-3. Assess any potential health risks or concerns
-4. Provide actionable health recommendations
-5. Suggest appropriate follow-up actions
-
-Please provide your analysis in the following markdown format:
-
-# Medical Report Analysis
-
-## Executive Summary
-[Overall health assessment and key insights]
-
-## Key Findings
-[Important parameters, values, and observations from the reports]
-
-## Health Parameters Analysis
-[Detailed analysis of specific health markers]
-
-## Risk Assessment
-[Potential health risks and their severity levels]
-
-## Recommendations
-### Immediate Actions
-[Things to do right away]
-
-### Lifestyle Modifications
-[Diet, exercise, lifestyle changes]
-
-### Medical Follow-up
-[When to see doctors, what tests to schedule]
-
-## Conclusion
-[Summary and final recommendations]
-
-**Important:** Always remind users that this is AI analysis and they should consult healthcare professionals for medical decisions.
-
-Be thorough, professional, and focus on actionable insights while being clear about the limitations of AI analysis.
-
-Please analyze these medical reports and provide comprehensive health insights:
-
-${fileContents.join('\n\n---\n\n')}
-
-Please provide detailed analysis based on the file names, types, and any readable content. Focus on:
-- Parameter analysis where possible
-- General health recommendations based on report types
-- Risk factors to monitor
-- Lifestyle advice
-- Follow-up recommendations`;
-
-      setAnalysisProgress(50);
-
-      // Make API call to Gemini
-      console.log('Making API call to Gemini...');
-      console.log('API Key found:', isApiKeyPresent ? 'Yes' : 'No');
-      if (isApiKeyPresent) {
-        console.log('API Key (first 10 chars):', GEMINI_API_KEY.substring(0, 10) + '...');
-      }
-      
-      const requestBody = {
-        contents: [
-          {
-            parts: [
-              {
-                text: prompt
-              }
-            ]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.3,
-          topK: 1,
-          topP: 1,
-          maxOutputTokens: 2048,
-        },
-        safetySettings: [
-          {
-            category: "HARM_CATEGORY_HARASSMENT",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
-          },
-          {
-            category: "HARM_CATEGORY_HATE_SPEECH",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
-          },
-          {
-            category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
-          },
-          {
-            category: "HARM_CATEGORY_DANGEROUS_CONTENT",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
-          }
-        ]
-      };
-
-      console.log('Request body:', JSON.stringify(requestBody, null, 2));
-      
-      const response = await fetch(GEMINI_API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody)
-      });
+      let response = await fetch('/api/analyze', { method: 'POST', body: form });
 
       setAnalysisProgress(80);
 
-      console.log('API Response status:', response.status);
+      console.log('Backend Response status:', response.status);
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -250,20 +126,28 @@ Please provide detailed analysis based on the file names, types, and any readabl
         if (response.status === 429) {
           throw new Error('Rate limit exceeded. Please try again in a few minutes.');
         } else if (response.status === 401 || response.status === 403) {
-          throw new Error('Invalid API key. Please check your Gemini API key.');
+          throw new Error('Invalid API key on server.');
         } else if (response.status === 400) {
-          throw new Error('Bad request. Please check your request format.');
+          throw new Error('Bad request. Please upload valid files.');
+        } else if (response.status === 503) {
+          // brief client-side retry once for temporary outages
+          await new Promise(r => setTimeout(r, 500));
+          response = await fetch('/api/analyze', { method: 'POST', body: form });
+          if (!response.ok) {
+            throw new Error('Service temporarily unavailable. Model may be overloaded.');
+          }
         }
-        
-        throw new Error(`API call failed: ${response.status} - ${errorText}`);
+        if (!response.ok) {
+          throw new Error(`API call failed: ${response.status} - ${errorText}`);
+        }
       }
 
       const data = await response.json();
       setAnalysisProgress(100);
       
-      console.log('Gemini API Response:', data);
+      console.log('Backend analysis Response:', data);
       
-      const analysisMarkdown = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Analysis could not be completed. Please try again.';
+      const analysisMarkdown = data.markdown || data.candidates?.[0]?.content?.parts?.[0]?.text || 'Analysis could not be completed. Please try again.';
       
       setAnalysisResults({ 
         markdown: analysisMarkdown,

@@ -19,7 +19,7 @@ import heroImage from '@/assets/hero-medical.jpg';
 const features = [
   {
     icon: Stethoscope,
-    title: 'AI Symptom Checker',
+    title: 'AI Disease Predector',
     description: 'Get instant AI-powered analysis of your symptoms and receive guidance on next steps.',
     href: '/symptom-checker',
     color: 'text-primary'

@@ -66,8 +66,58 @@ const emergencyMedicines = [
     dosage: 'Adult: 0.3mg, Child: 0.15mg',
     instructions: 'Remove safety cap, inject into outer thigh through clothing if necessary, hold firmly for 3 seconds',
     warning: 'Call 911 immediately after use.'
+  },
+  {
+    name: 'Aspirin',
+    use: 'Suspected heart attack (chest pain)',
+    dosage: '325mg (chewable) once',
+    instructions: 'Chew and swallow immediately while waiting for emergency services',
+    warning: 'Do not use if allergic to aspirin or advised against by a doctor.'
+  },
+  {
+    name: 'Nitroglycerin (Sublingual Tablet)',
+    use: 'Chest pain/angina',
+    dosage: '0.3–0.6 mg under the tongue every 5 minutes as needed (max 3 doses in 15 minutes)',
+    instructions: 'Place under the tongue and allow to dissolve',
+    warning: 'Do not use with erectile dysfunction drugs (Viagra, Cialis).'
+  },
+  {
+    name: 'Albuterol Inhaler',
+    use: 'Asthma attack or difficulty breathing',
+    dosage: '2 puffs every 4–6 hours as needed',
+    instructions: 'Shake well, exhale fully, place mouthpiece in mouth, press inhaler while breathing in deeply',
+    warning: 'Seek emergency help if not relieved after use.'
+  },
+  {
+    name: 'Glucose Tablets / Gel',
+    use: 'Low blood sugar (hypoglycemia)',
+    dosage: '15–20 grams orally',
+    instructions: 'Chew tablets or swallow gel, recheck blood sugar after 15 minutes',
+    warning: 'Only for conscious patients able to swallow.'
+  },
+  {
+    name: 'Naloxone (Narcan)',
+    use: 'Opioid overdose (unconsciousness, slow breathing)',
+    dosage: 'Nasal spray: 1 spray into one nostril; may repeat every 2–3 minutes if needed',
+    instructions: 'Lay person on back, spray into nostril, call emergency services immediately',
+    warning: 'Effects are temporary, must seek emergency help.'
+  },
+  {
+    name: 'Diazepam (Rectal Gel)',
+    use: 'Severe seizure (status epilepticus)',
+    dosage: 'Varies by age/weight (commonly 5–20mg)',
+    instructions: 'Administer rectally using prefilled applicator',
+    warning: 'Only for use under doctor’s guidance, seek emergency help.'
+  },
+  {
+    name: 'Morphine / Fentanyl (Injectable)',
+    use: 'Severe trauma or pain (paramedic use)',
+    dosage: 'Varies by protocol (typically 2–10mg IV morphine)',
+    instructions: 'Administer only by trained healthcare provider',
+    warning: 'Risk of respiratory depression, use only in medical settings.'
   }
 ];
+
 
 const emergencyContacts = [
   { service: 'Emergency Services', number: '911', description: 'Police, Fire, Ambulance - Life threatening emergencies' },
